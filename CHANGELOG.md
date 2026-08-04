@@ -8,6 +8,50 @@ to v1.0; each is captured below.
 
 ## [Unreleased]
 
+### Added
+
+- Web UI theming and workspace/settings management: a light/dark theme with an explicit
+  light · dark · system preference, persisted to `localStorage` and applied to `<html>` before
+  first paint (no flash of the wrong palette) from the app bundle, so the strict `script-src`
+  holds; a **workspaces** screen that connects a GitHub or local-path repository, polls while
+  ingestion runs, and surfaces status, file count, size, and failure reason; a **settings**
+  screen with appearance, account (password change), and admin-only user administration; and a
+  richer run view. Visual polish throughout.
+- Frontend test coverage for the screens above — theme preference resolution and persistence,
+  workspace listing/creation/re-ingest, and settings including the admin-only gating of user
+  administration (24 new Vitest cases). Adds a jsdom `matchMedia` shim to the test setup.
+- Blessed baseline for the deterministic replay suite (`evaluation/baselines/agent_replay.json`,
+  determinism and golden-match at 1.0), now enforced by the T1 replay test.
+
+### Changed
+
+- Evaluation baselines are enforced wherever a suite actually runs. `memory_safety.json` and the
+  new `agent_replay.json` join `retrieval.json` in being checked by the test that owns the
+  suite's inputs, each guarded so a missing baseline file fails loudly instead of passing
+  vacuously. `build_default_registry` documents why it is empty by construction — suites grade
+  injected inputs owned by other contexts, and a context CLI never constructs the global
+  composition root (docs/03 §rules). `agent_tasks.json` and `groundedness.json` remain unenforced
+  pending the live-model T2 suites, and are marked as such.
+
+### Security
+
+- Dependency advisories cleared, restoring a green `security.yml` on `main` (red since 2026-07-27):
+  **gitpython** 3.1.54 → 3.1.57 (GHSA-94p4-4cq8-9g67, HIGH — environment-variable exfiltration;
+  material here because `GitPythonProvider` clones untrusted repositories), **cryptography**
+  49.0.0 → 50.0.0 (CVE-2026-69247 — backs `SecretCipher` envelope encryption), and **aiohttp**
+  3.14.2 → 3.14.3 (CVE-2026-69244, transitive via `kubernetes`). The `gitpython` and
+  `cryptography` floors in `pyproject.toml` now name their advisories so resolution cannot fall
+  back below the fix; `pip-audit --strict` against the frozen lockfile reports no known
+  vulnerabilities.
+
+### Fixed
+
+- Content-Security-Policy `style-src 'self'` dropped every style in the SPA, which uses inline
+  style props. `style-src` now allows `'unsafe-inline'`; `script-src` stays strict `'self'` with
+  no `unsafe-inline` — the XSS-critical control — since inline CSS cannot execute JavaScript and
+  agent output never reaches the DOM as markup. Documented in the
+  [M12 security review](docs/security/m12-security-review.md).
+
 ## [1.0.0] — 2026-07-22
 
 ### Added
