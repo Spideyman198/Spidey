@@ -15,6 +15,7 @@ misconfigured Docker Desktop skips rather than errors).
 from __future__ import annotations
 
 import asyncio
+import sys
 import tempfile
 from pathlib import Path
 
@@ -94,7 +95,10 @@ class TestContainment:
         uid = int(result.stdout.strip())
         assert uid != 0  # the security property: never root
         # Runs as the workspace owner so the one RW mount is writable to it.
-        assert uid == tmp_path.stat().st_uid
+        # Windows reports st_uid as 0 for every path, so the correspondence is
+        # meaningless there; the non-root property above still holds and is checked.
+        if sys.platform != "win32":
+            assert uid == tmp_path.stat().st_uid
 
     async def test_root_filesystem_is_read_only(self, tmp_path: Path) -> None:
         # Tampering with the image / host-shaped paths fails: rootfs is read-only.
