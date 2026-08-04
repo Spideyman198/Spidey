@@ -81,8 +81,8 @@ spidey/
 │   ├── 01–14 planning & architecture docs · adr/ · api/openapi.json
 │   ├── security/                   # threat-model detail + per-milestone review reports
 │   ├── runbooks/                   # deploy, backup/restore, rotation, incident, cost kill-switch
-│   ├── guides/                     # developer guide, deployment guide, API usage examples
-│   └── assets/                     # demo GIFs/screenshots (placeholders until M12)
+│   ├── perf/                       # profiling + eval-ablation reports (M13)
+│   └── assets/                     # demo GIFs/screenshots
 ├── scripts/                        # bootstrap, seed, sbom, record-demo (VHS)
 ├── .env.example                    # every variable documented; no real values
 ├── .pre-commit-config.yaml         # ruff, pyright, gitleaks, markdownlint, commit-msg, eslint

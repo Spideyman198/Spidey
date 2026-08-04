@@ -132,5 +132,7 @@ class TestRetrievalEval:
 
         result = report.results[0]
         assert result.passed, f"hard misses: {result.failures}"
-        violations = check_baselines(report, load_baselines(_BASELINES))
+        baselines = load_baselines(_BASELINES)
+        assert "retrieval" in baselines, "blessed baseline missing — the gate would pass vacuously"
+        violations = check_baselines(report, baselines)
         assert violations == [], [v.describe() for v in violations]

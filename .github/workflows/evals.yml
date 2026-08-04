@@ -10,8 +10,12 @@ permissions:
 
 jobs:
   t1-smoke:
-    # Deterministic and LLM-free by design (docs/10-evaluation.md §4): fixture
-    # replays + stub-model suites only. Keeps PR CI fast, free, and non-flaky.
+    # Deterministic and LLM-free by design (docs/10-evaluation.md §4). Keeps PR
+    # CI fast, free, and non-flaky. Note the deterministic suites themselves
+    # (agent_replay, memory_safety) are driven from the pytest job in ci.yml by
+    # the callers that own their inputs — see build_default_registry. This job
+    # runs the tier CLI over whatever registers unaided, keeping the harness and
+    # its baseline check exercised on every PR.
     name: T1 smoke (deterministic, no LLM)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04

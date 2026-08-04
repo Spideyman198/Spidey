@@ -1,0 +1,4 @@
+{
+  "determinism_rate": {"min": 1.0},
+  "golden_match_rate": {"min": 1.0}
+}

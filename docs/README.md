@@ -43,7 +43,9 @@ gateway, the Docker sandbox, the MCP strategy, and more).
 
 Each milestone ships an attack-shaped security review in [docs/security/](security/) — controls
 implemented, design decisions with security weight, accepted findings, and adversarial tests
-(`m0`–`m9`).
+(`m0`–`m15`). Alongside them sit the [SEC-\* verification matrix](security/sec-verification-matrix.md),
+the [residual-risk register](security/threat-model-residual-risk.md), the
+[license policy](security/license-policy.md), and the [v1.0.0 release checklist](security/release-checklist.md).
 
 ## API reference
 

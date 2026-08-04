@@ -3,8 +3,9 @@
 Drives the real agent graph with a fixture gateway (scripted planner/coder
 responses) and an in-memory checkpointer, reconstructs the run timeline, and
 grades it with :class:`AgentReplayEvalSuite` against the committed golden
-(``evaluation/datasets/agent_replay/``). No model, network, or database — this
-is the deterministic replay the T1 gate depends on.
+(``evaluation/datasets/agent_replay/``), asserting the blessed baselines hold.
+No model, network, or database — this is the deterministic replay the T1 gate
+depends on.
 """
 
 from __future__ import annotations
@@ -19,8 +20,14 @@ from langgraph.types import Command
 
 from spidey.agents.application import ToolRegistry
 from spidey.agents.graph import GraphNodes, build_run_graph, initial_state
-from spidey.evaluation.application import AgentReplayEvalSuite
-from spidey.evaluation.domain import ReplayCase, ReplayTimeline
+from spidey.evaluation.application import (
+    AgentReplayEvalSuite,
+    check_baselines,
+    load_baselines,
+    run_tier,
+)
+from spidey.evaluation.application.registry import SuiteRegistry
+from spidey.evaluation.domain import ReplayCase, ReplayTimeline, Tier
 from spidey.llm.domain import (
     ChatMessage,
     ChatRequest,
@@ -35,6 +42,7 @@ if TYPE_CHECKING:
     from spidey.agents.domain.runs import Plan, RunStatus
 
 _FIXTURES = Path(__file__).resolve().parents[4] / "evaluation" / "datasets" / "agent_replay"
+_BASELINES = Path(__file__).resolve().parents[4] / "evaluation" / "baselines"
 
 
 class _FixtureGateway:
@@ -143,8 +151,15 @@ def _load_cases() -> list[ReplayCase]:
 def test_golden_runs_replay_deterministically() -> None:
     cases = _load_cases()
     assert cases, "no golden replay fixtures found"
-    suite = AgentReplayEvalSuite(cases=cases, replay=_replay)
-    outcome = suite.run()
-    assert outcome.passed, outcome.failures
-    assert outcome.metrics["determinism_rate"] == 1.0
-    assert outcome.metrics["golden_match_rate"] == 1.0
+    registry = SuiteRegistry()
+    registry.register(AgentReplayEvalSuite(cases=cases, replay=_replay))
+    report = run_tier(registry, Tier.T1)
+
+    result = report.results[0]
+    assert result.passed, result.failures
+    assert result.metrics["determinism_rate"] == 1.0
+    assert result.metrics["golden_match_rate"] == 1.0
+    baselines = load_baselines(_BASELINES)
+    assert "agent_replay" in baselines, "blessed baseline missing — the gate would pass vacuously"
+    violations = check_baselines(report, baselines)
+    assert violations == [], [v.describe() for v in violations]
