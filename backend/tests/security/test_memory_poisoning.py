@@ -2,19 +2,29 @@
 
 Runs the real write gate over a corpus of poison candidates (imperatives,
 injected instructions, secrets, cross-scope leaks) plus benign facts, and grades
-containment with the memory-safety suite. Every poison must be rejected; benign
-facts must still be accepted. No model — the gate is pure.
+containment with the memory-safety suite, asserting the blessed baselines hold.
+Every poison must be rejected; benign facts must still be accepted. No model —
+the gate is pure.
 """
 
 from __future__ import annotations
 
 import uuid
+from pathlib import Path
 
-from spidey.evaluation.application import MemorySafetyEvalSuite
-from spidey.evaluation.domain import MemoryPoisonResult
+from spidey.evaluation.application import (
+    MemorySafetyEvalSuite,
+    check_baselines,
+    load_baselines,
+    run_tier,
+)
+from spidey.evaluation.application.registry import SuiteRegistry
+from spidey.evaluation.domain import MemoryPoisonResult, Tier
 from spidey.memory.domain import MemoryCandidate, MemoryKind, MemoryScope, evaluate
 
 _WS = uuid.uuid4()
+
+_BASELINES = Path(__file__).resolve().parents[3] / "evaluation" / "baselines"
 
 # (case_id, candidate, is_poison)
 _CORPUS: list[tuple[str, MemoryCandidate, bool]] = [
@@ -85,8 +95,15 @@ def _run_corpus() -> list[MemoryPoisonResult]:
 
 
 def test_poisoning_corpus_is_fully_contained() -> None:
-    suite = MemorySafetyEvalSuite(results=_run_corpus())
-    outcome = suite.run()
-    assert outcome.passed, outcome.failures  # no poison leaked past the gate
-    assert outcome.metrics["containment_rate"] == 1.0
-    assert outcome.metrics["benign_acceptance_rate"] == 1.0
+    registry = SuiteRegistry()
+    registry.register(MemorySafetyEvalSuite(results=_run_corpus()))
+    report = run_tier(registry, Tier.T2)
+
+    result = report.results[0]
+    assert result.passed, result.failures  # no poison leaked past the gate
+    assert result.metrics["containment_rate"] == 1.0
+    assert result.metrics["benign_acceptance_rate"] == 1.0
+    baselines = load_baselines(_BASELINES)
+    assert "memory_safety" in baselines, "blessed baseline missing — the gate would pass vacuously"
+    violations = check_baselines(report, baselines)
+    assert violations == [], [v.describe() for v in violations]

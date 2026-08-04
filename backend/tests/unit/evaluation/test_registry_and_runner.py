@@ -27,7 +27,9 @@ class TestRegistry:
         assert [s.name for s in registry.suites_for(Tier.T2)] == ["a-nightly", "z-smoke"]
         assert len(registry.suites_for(Tier.T3)) == 3
 
-    def test_default_registry_is_empty_at_m0(self) -> None:
+    def test_default_registry_holds_no_cross_context_suites(self) -> None:
+        # Suites grade injected inputs owned by other contexts, so the caller
+        # that owns them registers them (see build_default_registry).
         assert len(build_default_registry()) == 0
 
 
